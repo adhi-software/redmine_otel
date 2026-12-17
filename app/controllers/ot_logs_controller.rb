@@ -7,14 +7,19 @@ class OtLogsController < OtBaseController
 
   FILTERS = %w[level q period from to].freeze
 
+  # The list_logs MCP tool; see OtelMcpHook.
+  accept_api_auth :index
+
   def index
     sort_init 'logged_at', 'desc'
     sort_update 'logged_at' => %w[logged_at id]
 
     scope = filtered_logs
     @log_count = scope.count
-    @log_pages = Paginator.new @log_count, per_page_option, params['page']
-    @logs = scope.reorder(sort_clause).limit(@log_pages.per_page).offset(@log_pages.offset).to_a
+    @offset, @limit = api_offset_and_limit if api_request?
+    @log_pages = Paginator.new @log_count, @limit || per_page_option, params['page']
+    @offset ||= @log_pages.offset
+    @logs = scope.reorder(sort_clause).limit(@log_pages.per_page).offset(@offset).to_a
     @stored_traces = OtSpan.where(trace_id: @logs.filter_map(&:trace_id).uniq).distinct.pluck(:trace_id).to_set
   end
 

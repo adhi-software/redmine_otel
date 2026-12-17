@@ -1,0 +1,18 @@
+api.array :traces, api_meta(total_count: @trace_count, offset: @offset, limit: @limit) do
+  @traces.each do |trace|
+    api.trace do
+      api.trace_id trace.trace_id
+      api.name trace.name
+      api.kind trace.kind
+      api.target trace.target
+      api.http_status trace.http_status
+      api.failed trace.failed?
+      agent_key = trace.span_attributes['agent.key']
+      api.agent_key agent_key if agent_key
+      api.started_at trace.started_at
+      api.duration_ms ot_ms(trace.duration_us)
+      api.span_count @span_counts[trace.trace_id].to_i
+      api.error_count @error_counts[trace.trace_id].to_i
+    end
+  end
+end
