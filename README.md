@@ -12,9 +12,16 @@ Everything is under **Administration > Redmine OpenTelemetry**:
 
 ## Installation
 
-1. Copy the plugin to `redmine/plugins/redmine_otel` and run `bundle install`.
-2. Create the traces, logs and metrics tables: `bundle exec rake redmine:plugins:migrate RAILS_ENV=production`.
-3. Restart Redmine.
+1. Copy the plugin to `redmine/plugins/redmine_otel`.
+2. Run the following command to install opentelemetry gems
+    ```sh
+    bundle install
+    ```
+4. Create the traces, logs and metrics tables: 
+    ```sh
+    bundle exec rake redmine:plugins:migrate RAILS_ENV=production.
+    ```
+6. Restart Redmine.
 
 Tracing starts with Rails on its own; `config/additional_environment.rb` needs no change.
 
@@ -26,11 +33,14 @@ Drop the plugin's tables with `bundle exec rake redmine:plugins:migrate NAME=red
 
 | Redmine Version | Plugin Version |
 |-----------------|----------------|
-| 7.0.x           | 1.0            |
+| 7.0.x           | 1.0, 1.0.1            |
 
-## Release
+## Release Notes for v1.0.1
 
-OpenTelemetry based tracing, logging, and metrics for Redmine.
+**Features**
+```text
+- Added MCP tool support.
+```
 
 ## Customization
 

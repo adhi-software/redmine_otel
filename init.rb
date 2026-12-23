@@ -19,7 +19,7 @@ Redmine::Plugin.register :redmine_otel do
   name 'Redmine OpenTelemetry'
   author 'Adhi Software Pvt Ltd'
   description 'OpenTelemetry based tracing, logging, and metrics for Redmine'
-  version '1.0'
+  version '1.0.1'
   author_url 'https://www.adhisoftware.co.in/'
   url 'https://www.redmine.org/plugins/redmine_otel'
 
