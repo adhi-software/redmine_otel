@@ -1,0 +1,26 @@
+api.trace do
+  api.trace_id @root.trace_id
+  api.name @root.name
+  api.kind @root.kind
+  api.target @root.target
+  api.http_status @root.http_status
+  api.failed @root.failed?
+  api.attributes @root.span_attributes
+  api.started_at @started_at
+  api.duration_ms ot_ms(@duration_us)
+  api.span_count @spans.size
+  api.log_count @log_count
+
+  api.array :slowest_spans do
+    ot_api_slowest(@spans, @started_at).each { api.span(_1) }
+  end
+  api.array :failed_spans do
+    ot_api_failures(@spans, @started_at).each { api.span(_1) }
+  end
+  api.array :sql_statements do
+    ot_api_statements(@spans).each { api.statement(_1) }
+  end
+  api.array :logs do
+    @logs.each { api.log(ot_api_log(_1)) }
+  end
+end

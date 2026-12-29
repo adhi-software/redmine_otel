@@ -22,7 +22,7 @@ en:
   text_ot_traces_off: Traces are not being stored. Turn on "Store traces" in the plugin settings.
   text_ot_logs_off: Logs are not being stored. Turn on "Store logs" in the plugin settings.
   text_ot_metrics_off: Metrics are not being stored. Turn on "Store metrics" in the plugin settings.
-  label_ot_opentelemetry: Redmine OpenTelemetry
+  label_ot_opentelemetry: Redmine OTel
   label_ot_traces: Traces
   label_ot_logs: Logs
   label_ot_metrics: Metrics

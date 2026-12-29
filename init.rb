@@ -9,6 +9,7 @@
 # of the License, or (at your option) any later version.
 
 require_relative 'lib/redmine_otel'
+require_relative 'lib/otel_mcp_hook'
 
 # Keeps API keys out of the logs: destination headers and the ?key= the mobile client sends.
 filters = Rails.application.config.filter_parameters
@@ -18,8 +19,9 @@ Redmine::Plugin.register :redmine_otel do
   name 'Redmine OpenTelemetry'
   author 'Adhi Software Pvt Ltd'
   description 'OpenTelemetry based tracing, logging, and metrics for Redmine'
-  version '1.0'
+  version '1.0.1'
   author_url 'https://www.adhisoftware.co.in/'
+  url 'https://www.redmine.org/plugins/redmine_otel'
 
   settings partial: 'settings/opentelemetry', default: {
     'destinations' => [],

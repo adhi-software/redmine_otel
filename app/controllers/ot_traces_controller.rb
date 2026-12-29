@@ -9,14 +9,23 @@ class OtTracesController < OtBaseController
 
   FILTERS = %w[type q period from to min_duration max_duration errors].freeze
 
+  # Log lines a trace's API summary lists, from info up: debug is mostly SQL the summary already has.
+  # list_logs with the trace_id gives them all.
+  API_LOGS = 20
+
+  # The list_traces and get_trace MCP tools; see OtelMcpHook.
+  accept_api_auth :index, :show
+
   def index
     sort_init 'started_at', 'desc'
     sort_update 'started_at' => 'started_at', 'name' => 'name', 'status' => 'http_status', 'duration' => 'duration_us'
 
     scope = filtered_roots
     @trace_count = scope.count
-    @trace_pages = Paginator.new @trace_count, per_page_option, params['page']
-    @traces = scope.reorder(sort_clause).limit(@trace_pages.per_page).offset(@trace_pages.offset).to_a
+    @offset, @limit = api_offset_and_limit if api_request?
+    @trace_pages = Paginator.new @trace_count, @limit || per_page_option, params['page']
+    @offset ||= @trace_pages.offset
+    @traces = scope.reorder(sort_clause).limit(@trace_pages.per_page).offset(@offset).to_a
     spans = OtSpan.where(trace_id: @traces.map(&:trace_id))
     @span_counts = spans.group(:trace_id).count
     @error_counts = spans.where(error: true).or(spans.where(http_status: 500..)).group(:trace_id).count
@@ -31,6 +40,11 @@ class OtTracesController < OtBaseController
     @started_at = spans.map(&:started_at).min
     @duration_us = ((spans.map(&:ended_at).max - @started_at) * 1_000_000).round
     @log_count = OtLog.where(trace_id: params[:id]).count
+    return unless api_request?
+
+    @spans = spans
+    @logs = OtLog.where(trace_id: params[:id], severity_number: RedmineOtel::LOG_LEVELS['info']..)
+                 .order(:logged_at, :id).limit(API_LOGS).to_a
   end
 
   # Deletes the checked traces (ids[]), or without ids every trace matching the filters.

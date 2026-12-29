@@ -1,0 +1,5 @@
+api.array :logs, api_meta(total_count: @log_count, offset: @offset, limit: @limit) do
+  @logs.each do |log|
+    api.log(ot_api_log(log).merge(id: log.id, trace_stored: @stored_traces.include?(log.trace_id)))
+  end
+end

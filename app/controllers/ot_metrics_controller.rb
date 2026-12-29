@@ -16,6 +16,11 @@ class OtMetricsController < OtBaseController
   PERCENTILES = [50, 95, 99].freeze
   MAX_PERCENTILE_POINTS = 100_000
   STATUS = 'http.response.status_code'
+  # Series the API lists, so the get_metrics MCP tool stays small.
+  API_SERIES = 20
+
+  # The get_metrics MCP tool; see OtelMcpHook.
+  accept_api_auth :index
 
   def index
     @names = OtMetric.distinct.order(:name).pluck(:name)
@@ -33,7 +38,7 @@ class OtMetricsController < OtBaseController
     @summary = OtMetric::Summary.new(*scope.pick(*OtMetric.summary_columns))
     series = scope.group(:series).pluck(:series, *OtMetric.summary_columns).map { [_1.first, OtMetric::Summary.new(*_1.drop(1))] }
     @series_count = series.size
-    @series = series.sort_by { |_, summary| -rank(summary) }.first(MAX_SERIES)
+    @series = series.sort_by { |_, summary| -rank(summary) }.first(api_request? ? API_SERIES : MAX_SERIES)
     if @shape == :histogram
       @percentiles_skipped = scope.count > MAX_PERCENTILE_POINTS
       histograms = histograms(scope) unless @percentiles_skipped

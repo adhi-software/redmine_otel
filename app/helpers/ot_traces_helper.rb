@@ -74,4 +74,44 @@ module OtTracesHelper
     text = value.is_a?(Array) ? value.join(', ') : value.to_s
     text.include?("\n") || text.length > 120 ? content_tag(:pre, text) : text
   end
+
+  # Limits for the JSON API, which answers an AI agent's MCP tools (see OtelMcpHook): a page can run
+  # hundreds of queries, so a trace is summed up rather than listed span by span.
+  API_SPANS = 15
+  API_STATEMENTS = 10
+  API_LOG_LENGTH = 2000
+
+  def ot_ms(us) = (us.to_i / 1000.0).round(2)
+
+  def ot_api_span(span, started_at)
+    { name: span.name, category: span.category, detail: ot_span_hint(span), http_status: span.http_status,
+      start_ms: ot_ms((span.started_at - started_at) * 1_000_000), duration_ms: ot_ms(span.duration_us) }.compact
+  end
+
+  # A failed span with the exception it recorded, if any.
+  def ot_api_failure(span, started_at)
+    exception = span.events.find { _1['name'] == 'exception' }&.dig('attributes') || {}
+    ot_api_span(span, started_at).merge(status: span.status_message, exception: exception['exception.type'],
+                                        message: exception['exception.message']&.truncate(500)).compact
+  end
+
+  def ot_api_slowest(spans, started_at)
+    spans.reject(&:root?).max_by(API_SPANS, &:duration_us).map { ot_api_span(_1, started_at) }
+  end
+
+  def ot_api_failures(spans, started_at)
+    spans.select(&:failed?).first(API_SPANS).map { ot_api_failure(_1, started_at) }
+  end
+
+  # The statements that took the most time in all; a high count for one statement points at N+1 queries.
+  def ot_api_statements(spans)
+    spans.select { _1.category == 'sql' }.group_by { ot_span_hint(_1) }.map do |statement, group|
+      { statement: statement, count: group.size, duration_ms: ot_ms(group.sum(&:duration_us)) }
+    end.max_by(API_STATEMENTS) { _1[:duration_ms] }
+  end
+
+  def ot_api_log(log)
+    { logged_at: log.logged_at.xmlschema(3), level: log.level, message: log.body.to_s.strip.truncate(API_LOG_LENGTH),
+      trace_id: log.trace_id }.compact
+  end
 end

@@ -1,0 +1,30 @@
+api.metric do
+  api.names @names
+  if @name
+    api.name @name
+    api.kind @latest.kind
+    api.unit @latest.unit
+    api.description @latest.description
+  end
+  api.period @period
+  if @summary
+    api.from @from
+    api.to @to
+    api.bucket_minutes @bucket_size
+    api.summary ot_api_summary(@summary, @shape, @percentiles)
+    tokens = @latest.unit == '{token}'
+    api.total @summary.total.to_i if tokens
+    api.error_rate @error_rate.round(4) if @error_rate
+    api.series_count @series_count
+    api.array :series do
+      @series.each do |series, summary|
+        row = ot_api_summary(summary, @shape, @series_percentiles&.[](series))
+        row[:total] = summary.total.to_i if tokens
+        api.series(row.merge(labels: OtMetric.labels(series)))
+      end
+    end
+    api.array :points do
+      @points.filter_map { ot_api_point(_1) }.each { api.point(_1) }
+    end
+  end
+end

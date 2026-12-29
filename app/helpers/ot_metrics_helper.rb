@@ -70,6 +70,27 @@ module OtMetricsHelper
     l("datetime.distance_in_words.#{key}", count: count)
   end
 
+  # The figures of +summary+ that mean something for +shape+, for the get_metrics MCP tool.
+  def ot_api_summary(summary, shape, percentiles = nil)
+    values = case shape
+             when :histogram then { count: summary.samples.to_i, average: summary.average(shape), max: summary.maximum(shape) }
+             when :sum then { total: summary.total.to_f }
+             else { average: summary.average(shape), min: summary.minimum, max: summary.maximum(shape) }
+             end
+    percentiles&.each { |percent, value| values[:"p#{percent}"] = value }
+    ot_api_round(values.compact)
+  end
+
+  # A chart point with its time spelled out; nil for a bucket without data.
+  def ot_api_point(point)
+    return if point[:average].nil? && point[:rate].to_f.zero?
+
+    { time: Time.at(point[:x] / 1000).utc.xmlschema }.merge(ot_api_round(point.except(:x).compact))
+  end
+
+  # Six decimals keep a microsecond in seconds, without the float noise an agent pays tokens for.
+  def ot_api_round(values) = values.transform_values { _1.is_a?(Float) ? _1.round(6) : _1 }
+
   private
 
   def ot_stat(label, value, unit)
